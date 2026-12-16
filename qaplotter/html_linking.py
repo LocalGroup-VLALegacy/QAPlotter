@@ -853,9 +853,22 @@ def make_content_quicklook_div(these_targets, these_targets_dict):
 
     for target in these_targets:
 
-        content_string += f'<div class="content" id="{target}">\n'
+        filename = these_targets_dict[target]
 
-        content_string += f'    <iframe id="igraph" scrolling="yes" style="border:none;" seamless="seamless" src="{these_targets_dict[target]}" height="1000" width="100%"></iframe>\n'
+        # Line figures size themselves to the iframe, so size it to the window
+        # (less the fixed navbar). Other figures have a fixed pixel height.
+        if filename.endswith('-lines-plotly_interactive.html'):
+            div_attrs = ' style="height:auto"'
+            frame_style = 'border:none; height: calc(100vh - 65px);'
+            height_attr = ''
+        else:
+            div_attrs = ''
+            frame_style = 'border:none;'
+            height_attr = ' height="1000"'
+
+        content_string += f'<div class="content" id="{target}"{div_attrs}>\n'
+
+        content_string += f'    <iframe id="igraph" scrolling="yes" style="{frame_style}" seamless="seamless" src="{filename}"{height_attr} width="100%"></iframe>\n'
 
         content_string += '</div>\n\n'
 
