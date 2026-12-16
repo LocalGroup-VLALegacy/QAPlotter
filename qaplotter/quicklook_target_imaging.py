@@ -52,7 +52,15 @@ def make_quicklook_figures(foldername, output_foldername, suffix='image'):
                 fig = make_quicklook_continuum_figure(target_dict, target)
 
             out_html_name = f"quicklook-{target}-{type_tag}-plotly_interactive.html"
-            fig.write_html(f"{output_foldername}/{out_html_name}")
+            if is_line:
+                # Fill the iframe so the panels and channel slider are visible
+                # together. 20px allows for the page body margin.
+                fig.write_html(f"{output_foldername}/{out_html_name}",
+                               default_height='calc(100vh - 20px)',
+                               default_width='100%',
+                               config={'responsive': True})
+            else:
+                fig.write_html(f"{output_foldername}/{out_html_name}")
 
             target_key = f"{target}_{type_tag}" if tag_targets else target
             targetname_dict[target_key] = out_html_name
@@ -410,10 +418,11 @@ def make_quicklook_lines_figure(data_dict, target_name):
 
     low_val = -2 * noise_rms
 
-    # Wrap the SPW panels across up to 3 rows instead of a single wide row.
-    facet_col_wrap = int(np.ceil(n_panels / 3))
+    # At most 2 rows, so the figure fits in the browser window. A pair of
+    # panels sits side by side.
+    facet_col_wrap = max(min(n_panels, 2), int(np.ceil(n_panels / 2)))
 
-    # Each panel's 3-line annotation (SPW/line, rms, channel width) sits
+    # Each panel's 2-line annotation (SPW/line, rms, channel width) sits
     # above its image, so the row gap needs to be large enough to hold it
     # without overlapping the row above. Keep the column gap minimal since
     # there's no text between panels horizontally.
@@ -460,7 +469,7 @@ def make_quicklook_lines_figure(data_dict, target_name):
         rms_approx = data_info[spw_label][0]
         chan_width = data_info[spw_label][1]
 
-        fig.layout.annotations[index]['text'] = f"SPW {spw} ({line_label})<br>rms={rms_approx.value:.2f} {rms_approx.unit}<br>in {chan_width} channels"
+        fig.layout.annotations[index]['text'] = f"SPW {spw} ({line_label})<br>rms={rms_approx.value:.2f} mJy/beam, Δv={chan_width.value} km/s"
 
     # Velocity steps
     for step in fig.layout['sliders'][0]['steps']:
@@ -469,21 +478,14 @@ def make_quicklook_lines_figure(data_dict, target_name):
         # Update the label to include the velocity:
         step.label = f"{chan_num} ({np.round(spectral_axis[chan_num], 1)})"
 
-    # Give each row enough vertical room for its panel image plus the
-    # 3-line annotation above it, and scale the total figure height with
-    # the number of rows so more rows don't just squeeze existing ones.
-    # The extra +60 (folded into the top margin below) covers the top
-    # row's annotation, which would otherwise overlap the figure title.
+    # No fixed height: it is set from the window size when written to HTML.
+    # The top margin keeps the top row's annotation clear of the title.
     fig.update_layout(autosize=True,
-                      height=280 * nrows + 280,)
-
-    fig.update_layout(
-        title=target_name,
-        margin=dict(t=160, pad=4),
-        font=dict(family="Courier New, monospace",
-                  size=15,
-                  color="#7f7f7f")
-    )
+                      title=target_name,
+                      margin=dict(t=120, pad=4),
+                      font=dict(family="Courier New, monospace",
+                                size=15,
+                                color="#7f7f7f"))
 
     return fig
 
